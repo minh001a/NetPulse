@@ -1,11 +1,16 @@
 
 package com.netpulse.netpulse_api;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Column;
+import jakarta.persistence.OneToMany;
+
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.Pattern;
@@ -25,12 +30,18 @@ public class Endpoint {
     @NotBlank(message = "Endpoint URL must not be blank")
     @Size(max = 2048, message = "Endpoint URL must not exceed 2048 characters")
     @Pattern(
-    regexp = "^https?://.+$",
-    message = "Endpoint URL must start with http:// or https://"
+        regexp = "^https?://.+$",
+        message = "Endpoint URL must start with http:// or https://"
     )
     @Column(nullable = false, length = 2048)
     private String url;
 
+    // One endpoint can have multiple health check records.
+    // The relationship is managed by the "endpoint" field in EndpointCheck.
+    @OneToMany(mappedBy = "endpoint")
+    private List<EndpointCheck> checks = new ArrayList<>();
+
+    // JPA requires a no-argument constructor.
     protected Endpoint() {
     }
 
@@ -49,6 +60,10 @@ public class Endpoint {
 
     public String getUrl() {
         return url;
+    }
+
+    public List<EndpointCheck> getChecks() {
+        return checks;
     }
 
     public void setName(String name) {
