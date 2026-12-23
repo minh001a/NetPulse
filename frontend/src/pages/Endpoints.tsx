@@ -1,0 +1,421 @@
+
+import { useCallback, useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import Header from "../components/layout/Header";
+import { getEndpoints, createEndpoint, deleteEndpoint } from "../services/api";
+import type { Endpoint } from "../types/endpoint";
+
+function Endpoints() {
+  const [endpoints, setEndpoints] = useState<Endpoint[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [name, setName] = useState("");
+  const [url, setUrl] = useState("");
+  const [formError, setFormError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  const [endpointToDelete, setEndpointToDelete] =
+    useState<Endpoint | null>(null);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
+
+  const [notification, setNotification] = useState<{
+    type: "success" | "error";
+    message: string;
+  } | null>(null);
+
+  const navigate = useNavigate();
+
+  const loadEndpoints = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+
+    try {
+      const data = await getEndpoints();
+      setEndpoints(data);
+    } catch (err) {
+      console.error("Unable to load endpoints:", err);
+      setError("Unable to load endpoints. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadEndpoints();
+  }, [loadEndpoints]);
+
+  function openAddModal() {
+    setName("");
+    setUrl("");
+    setFormError(null);
+    setShowAddModal(true);
+  }
+
+  function closeAddModal() {
+    if (submitting) return;
+
+    setShowAddModal(false);
+    setName("");
+    setUrl("");
+    setFormError(null);
+  }
+
+  async function handleSubmitEndpoint(
+    event: React.FormEvent<HTMLFormElement>
+  ) {
+    event.preventDefault();
+    setFormError(null);
+
+    const trimmedName = name.trim();
+    const trimmedUrl = url.trim();
+
+    if (!trimmedName || !trimmedUrl) {
+      setFormError("Please enter both endpoint name and URL.");
+      return;
+    }
+
+    if (!/^https?:\/\/.+/i.test(trimmedUrl)) {
+      setFormError("URL must start with http:// or https://.");
+      return;
+    }
+
+    setSubmitting(true);
+
+    try {
+      await createEndpoint({
+        name: trimmedName,
+        url: trimmedUrl,
+      });
+
+      setShowAddModal(false);
+      setName("");
+      setUrl("");
+
+      await loadEndpoints();
+    } catch (err) {
+      console.error("Unable to create endpoint:", err);
+      setFormError("Unable to create endpoint. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  function openDeleteModal(endpoint: Endpoint) {
+    setEndpointToDelete(endpoint);
+  }
+
+  function closeDeleteModal() {
+    if (deletingId !== null) return;
+
+    setEndpointToDelete(null);
+  }
+
+  async function confirmDeleteEndpoint() {
+    if (!endpointToDelete || deletingId !== null) return;
+
+    const endpoint = endpointToDelete;
+
+    setDeletingId(endpoint.id);
+    setNotification(null);
+
+    try {
+      await deleteEndpoint(endpoint.id);
+
+      setEndpointToDelete(null);
+
+      setNotification({
+        type: "success",
+        message: `Endpoint "${endpoint.name}" has been deleted successfully.`,
+      });
+
+      await loadEndpoints();
+    } catch (err) {
+      console.error("Unable to delete endpoint:", err);
+
+      setEndpointToDelete(null);
+
+      setNotification({
+        type: "error",
+        message: `Failed to delete "${endpoint.name}". Please try again.`,
+      });
+    } finally {
+      setDeletingId(null);
+    }
+  }
+
+  return (
+    <main className="main-content">
+      <Header />
+
+      <section className="dashboard-content">
+        <div className="welcome-section">
+          <div>
+            <h2>Endpoints</h2>
+            <p>Manage your monitored services.</p>
+          </div>
+
+          <button
+            className="add-endpoint-button"
+            onClick={openAddModal}
+          >
+            + Add Endpoint
+          </button>
+        </div>
+
+        {error && <p className="error-message">{error}</p>}
+
+        {notification && (
+          <div
+            className={`toast-notification toast-${notification.type}`}
+            role="alert"
+          >
+            <span className="toast-icon">
+              {notification.type === "success" ? "✓" : "!"}
+            </span>
+
+            <span>{notification.message}</span>
+
+            <button
+              className="toast-close"
+              onClick={() => setNotification(null)}
+              aria-label="Close notification"
+            >
+              ×
+            </button>
+          </div>
+        )}
+
+        <section className="endpoint-section">
+          <div className="section-heading">
+            <h3>All Endpoints</h3>
+            <span>{endpoints.length} endpoints</span>
+          </div>
+
+          <div className="table-container">
+            <table className="endpoint-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Name</th>
+                  <th>URL</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                {loading ? (
+                  <tr>
+                    <td colSpan={4}>Loading endpoints...</td>
+                  </tr>
+                ) : endpoints.length === 0 ? (
+                  <tr>
+                    <td colSpan={4}>No endpoints found.</td>
+                  </tr>
+                ) : (
+                  endpoints.map((endpoint) => (
+                    <tr key={endpoint.id}>
+                      <td>#{endpoint.id}</td>
+                      <td>{endpoint.name}</td>
+                      <td>{endpoint.url}</td>
+                      <td>
+                        <div className="endpoint-actions">
+                          <button
+                            className="endpoint-action-button"
+                            onClick={() =>
+                              navigate(`/endpoints/${endpoint.id}`)
+                            }
+                          >
+                            View
+                          </button>
+
+                          <button
+                            className="delete-endpoint-button"
+                            onClick={() => openDeleteModal(endpoint)}
+                            disabled={deletingId !== null}
+                            title="Delete endpoint"
+                            aria-label={`Delete ${endpoint.name}`}
+                          >
+                            <svg
+                              xmlns="http://www.w3.org/2000/svg"
+                              width="17"
+                              height="17"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            >
+                              <path d="M3 6h18" />
+                              <path d="M8 6V4h8v2" />
+                              <path d="m19 6-1 14H6L5 6" />
+                              <path d="M10 11v5" />
+                              <path d="M14 11v5" />
+                            </svg>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      {/* Add Endpoint Modal */}
+      {showAddModal && (
+        <div
+          className="modal-overlay"
+          onClick={closeAddModal}
+        >
+          <div
+            className="modal"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="modal-header">
+              <h3>Add Endpoint</h3>
+
+              <button
+                className="modal-close"
+                onClick={closeAddModal}
+                disabled={submitting}
+              >
+                ×
+              </button>
+            </div>
+
+            <form
+              className="endpoint-form"
+              onSubmit={handleSubmitEndpoint}
+            >
+              <div className="form-group">
+                <label htmlFor="endpoint-name">Endpoint Name</label>
+                <input
+                  id="endpoint-name"
+                  type="text"
+                  placeholder="My API Server"
+                  maxLength={100}
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  required
+                />
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="endpoint-url">Endpoint URL</label>
+                <input
+                  id="endpoint-url"
+                  type="url"
+                  placeholder="https://example.com"
+                  maxLength={2048}
+                  value={url}
+                  onChange={(event) => setUrl(event.target.value)}
+                  required
+                />
+              </div>
+
+              {formError && (
+                <p className="form-error">{formError}</p>
+              )}
+
+              <div className="modal-actions">
+                <button
+                  type="button"
+                  className="modal-cancel"
+                  onClick={closeAddModal}
+                  disabled={submitting}
+                >
+                  Cancel
+                </button>
+
+                <button
+                  type="submit"
+                  className="modal-submit"
+                  disabled={submitting}
+                >
+                  {submitting ? "Creating..." : "Create Endpoint"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Confirmation Modal */}
+      {endpointToDelete && (
+        <div
+          className="modal-overlay"
+          onClick={closeDeleteModal}
+        >
+          <div
+            className="modal delete-confirmation-modal"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="delete-modal-title"
+            aria-describedby="delete-modal-description"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="modal-header">
+              <h3 id="delete-modal-title">Confirm Endpoint Deletion</h3>
+
+              <button
+                className="modal-close"
+                onClick={closeDeleteModal}
+                disabled={deletingId !== null}
+                aria-label="Close confirmation"
+              >
+                ×
+              </button>
+            </div>
+
+            <div className="delete-confirmation-content">
+              <p>
+                Are you sure you want to delete{" "}
+                <strong>{endpointToDelete.name}</strong>?
+              </p>
+
+              <div
+                className="delete-warning"
+                id="delete-modal-description"
+              >
+                <strong>This action cannot be undone.</strong>
+                <p>
+                  Deleting this endpoint will also permanently delete
+                  all its health check history.
+                </p>
+              </div>
+            </div>
+
+            <div className="modal-actions">
+              <button
+                type="button"
+                className="modal-cancel"
+                onClick={closeDeleteModal}
+                disabled={deletingId !== null}
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                className="delete-confirm-button"
+                onClick={confirmDeleteEndpoint}
+                disabled={deletingId !== null}
+              >
+                {deletingId !== null
+                  ? "Deleting..."
+                  : "Delete Endpoint"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </main>
+  );
+}
+
+export default Endpoints;
