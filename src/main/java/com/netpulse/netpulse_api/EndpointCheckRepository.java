@@ -1,3 +1,4 @@
+
 package com.netpulse.netpulse_api;
 
 import java.util.List;
@@ -13,4 +14,7 @@ public interface EndpointCheckRepository
 
     // Retrieve the latest health check for an endpoint.
     Optional<EndpointCheck> findFirstByEndpointIdOrderByCheckedAtDesc(Long endpointId);
+
+    // Delete all health check records belonging to an endpoint.
+    void deleteByEndpointId(Long endpointId);
 }

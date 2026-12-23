@@ -14,14 +14,12 @@ import com.netpulse.netpulse_api.EndpointRepository;
 @Service
 public class ScheduledHealthCheckService {
 
-    // Create a logger for this service.
     private static final Logger logger =
             LoggerFactory.getLogger(ScheduledHealthCheckService.class);
 
     private final EndpointRepository endpointRepository;
     private final EndpointCheckService endpointCheckService;
 
-    // Inject the endpoint repository and health check service.
     public ScheduledHealthCheckService(
             EndpointRepository endpointRepository,
             EndpointCheckService endpointCheckService
@@ -30,26 +28,30 @@ public class ScheduledHealthCheckService {
         this.endpointCheckService = endpointCheckService;
     }
 
-    // Run health checks using the configured interval.
-    @Scheduled(fixedRateString = "${netpulse.health-check.interval:60000}")
+    // Automatically run health checks every configured interval.
+    @Scheduled(fixedRateString = "${netpulse.health-check.interval:600000}")
     public void checkAllEndpoints() {
+        runHealthChecks();
+    }
 
-        // Retrieve all registered endpoints from the database.
+    // Run health checks manually or through the scheduler.
+    public int runHealthChecks() {
+
         List<Endpoint> endpoints = endpointRepository.findAll();
 
-        // Log the beginning of a scheduled health check cycle.
         logger.info(
-                "Starting scheduled health checks for {} endpoints",
+                "Starting health checks for {} endpoints",
                 endpoints.size()
         );
 
-        // Check each endpoint and save its result.
+        int checkedCount = 0;
+
         for (Endpoint endpoint : endpoints) {
             try {
-                // Perform the health check and persist the result.
                 var result = endpointCheckService.checkEndpoint(endpoint);
 
-                // Log the health check result.
+                checkedCount++;
+
                 logger.info(
                         "Endpoint '{}' (ID: {}) - Status: {}, Response Time: {} ms",
                         endpoint.getName(),
@@ -59,8 +61,6 @@ public class ScheduledHealthCheckService {
                 );
 
             } catch (Exception exception) {
-
-                // Log unexpected errors without stopping other checks.
                 logger.error(
                         "Failed to check endpoint '{}' (ID: {})",
                         endpoint.getName(),
@@ -70,7 +70,12 @@ public class ScheduledHealthCheckService {
             }
         }
 
-        // Log the end of the scheduled health check cycle.
-        logger.info("Scheduled health check cycle completed");
+        logger.info(
+                "Health check cycle completed. Checked {} out of {} endpoints",
+                checkedCount,
+                endpoints.size()
+        );
+
+        return checkedCount;
     }
 }
