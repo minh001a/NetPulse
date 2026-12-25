@@ -8,8 +8,20 @@ interface EndpointTableProps {
 }
 
 function formatTimeAgo(dateString: string): string {
-  const checkedAt = new Date(dateString).getTime();
+  // Treat timestamps without timezone information as UTC.
+  // Backend containers currently generate timestamps using UTC.
+  const hasTimezone = /(?:Z|[+-]\d{2}:\d{2})$/i.test(dateString);
+  const normalizedDate = hasTimezone ? dateString : `${dateString}Z`;
+
+  const checkedAt = new Date(normalizedDate).getTime();
+
+  // Return a fallback if the timestamp is invalid.
+  if (Number.isNaN(checkedAt)) return "Unknown";
+
   const diffSeconds = Math.floor((Date.now() - checkedAt) / 1000);
+
+  // Handle timestamps that are slightly ahead of the current time.
+  if (diffSeconds <= 0) return "Just now";
 
   if (diffSeconds < 60) return "Just now";
 
