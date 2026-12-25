@@ -5,7 +5,8 @@ import type {
   EndpointCheck,
 } from "../types/endpoint";
 
-const API_BASE_URL = "http://localhost:8080/api";
+// Use the same origin; Nginx or Vite proxy forwards requests to the backend.
+const API_BASE_URL = "/api";
 
 // Fetch dashboard summary from backend.
 export async function getDashboardSummary(): Promise<DashboardSummary> {

@@ -1,0 +1,10 @@
+# Maven build output
+target
+
+# Git and IDE files
+.git
+.idea
+.vscode
+
+# Logs
+*.log
