@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { Endpoint, EndpointCheck } from "../../types/endpoint";
 import { getLatestEndpointCheck } from "../../services/api";
 
@@ -44,6 +44,10 @@ function EndpointTable({ endpoints }: EndpointTableProps) {
     Record<number, EndpointCheck | null>
   >({});
   const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("ALL");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
 
   // Fetch the latest health check for every endpoint.
   useEffect(() => {
@@ -85,11 +89,70 @@ function EndpointTable({ endpoints }: EndpointTableProps) {
     };
   }, [endpoints]);
 
+  const filteredEndpoints = useMemo(() => {
+    const query = search.trim().toLocaleLowerCase();
+
+    return endpoints.filter((endpoint) => {
+      const matchesSearch =
+        query.length === 0 ||
+        endpoint.name.toLocaleLowerCase().includes(query) ||
+        endpoint.url.toLocaleLowerCase().includes(query);
+      const matchesStatus =
+        statusFilter === "ALL" ||
+        (checks[endpoint.id]?.status ?? "UNKNOWN") === statusFilter;
+
+      return matchesSearch && matchesStatus;
+    });
+  }, [checks, endpoints, search, statusFilter]);
+
+  const pageCount = Math.ceil(filteredEndpoints.length / pageSize);
+  const currentPage = Math.min(page, Math.max(pageCount, 1));
+  const pageEndpoints = filteredEndpoints.slice(
+    (currentPage - 1) * pageSize,
+    currentPage * pageSize
+  );
+  const firstResult =
+    filteredEndpoints.length === 0 ? 0 : (currentPage - 1) * pageSize + 1;
+  const lastResult = Math.min(currentPage * pageSize, filteredEndpoints.length);
+
   return (
     <section className="endpoint-section">
       <div className="section-heading">
         <h3>Monitored Endpoints</h3>
-        <span>{endpoints.length} endpoints</span>
+        <span>
+          {filteredEndpoints.length} of {endpoints.length} endpoints
+        </span>
+      </div>
+
+      <div className="endpoint-table-controls">
+        <label className="endpoint-search">
+          <span>Search endpoints</span>
+          <input
+            type="search"
+            placeholder="Search by name or URL"
+            value={search}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setPage(1);
+            }}
+          />
+        </label>
+
+        <label className="endpoint-filter">
+          <span>Filter by status</span>
+          <select
+            value={statusFilter}
+            onChange={(event) => {
+              setStatusFilter(event.target.value);
+              setPage(1);
+            }}
+          >
+            <option value="ALL">All statuses</option>
+            <option value="UP">Up</option>
+            <option value="DOWN">Down</option>
+            <option value="UNKNOWN">Unknown</option>
+          </select>
+        </label>
       </div>
 
       <div className="table-container">
@@ -106,7 +169,15 @@ function EndpointTable({ endpoints }: EndpointTableProps) {
           </thead>
 
           <tbody>
-            {endpoints.map((endpoint) => {
+            {pageEndpoints.length === 0 ? (
+              <tr>
+                <td colSpan={6} className="endpoint-empty-state">
+                  {endpoints.length === 0
+                    ? "No endpoints found."
+                    : "No endpoints match your search or filter."}
+                </td>
+              </tr>
+            ) : pageEndpoints.map((endpoint) => {
               const check = checks[endpoint.id];
               const status = loading
                 ? "LOADING"
@@ -148,6 +219,50 @@ function EndpointTable({ endpoints }: EndpointTableProps) {
             })}
           </tbody>
         </table>
+      </div>
+
+      <div className="endpoint-pagination">
+        <span className="endpoint-result-count" aria-live="polite">
+          Showing {firstResult}–{lastResult} of {filteredEndpoints.length}{" "}
+          results
+        </span>
+
+        <div className="endpoint-pagination-actions">
+          <label>
+            <span>Rows per page</span>
+            <select
+              value={pageSize}
+              onChange={(event) => {
+                setPageSize(Number(event.target.value));
+                setPage(1);
+              }}
+            >
+              <option value={10}>10</option>
+              <option value={25}>25</option>
+              <option value={50}>50</option>
+            </select>
+          </label>
+
+          <button
+            className="endpoint-page-button"
+            type="button"
+            onClick={() => setPage(currentPage - 1)}
+            disabled={currentPage <= 1}
+          >
+            Previous
+          </button>
+          <span aria-live="polite">
+            Page {currentPage} of {Math.max(pageCount, 1)}
+          </span>
+          <button
+            className="endpoint-page-button"
+            type="button"
+            onClick={() => setPage(currentPage + 1)}
+            disabled={currentPage >= pageCount}
+          >
+            Next
+          </button>
+        </div>
       </div>
     </section>
   );
