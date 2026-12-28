@@ -24,9 +24,16 @@ services:
     container_name: netpulse-backend
     restart: unless-stopped
     environment:
-      DB_URL: jdbc:mysql://mysql:3306/netpulse
+      # Application-specific database configuration.
+      DB_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE}
       DB_USERNAME: ${MYSQL_USER}
       DB_PASSWORD: ${MYSQL_PASSWORD}
+
+      # Explicit Spring Boot datasource configuration.
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE}
+      SPRING_DATASOURCE_USERNAME: ${MYSQL_USER}
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD}
+      SPRING_DATASOURCE_DRIVER_CLASS_NAME: com.mysql.cj.jdbc.Driver
     depends_on:
       mysql:
         condition: service_healthy
