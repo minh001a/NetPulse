@@ -47,17 +47,13 @@ jobs:
       - name: Build and test backend
         working-directory: backend
         env:
-          # Application-specific database variables.
           DB_URL: jdbc:mysql://127.0.0.1:3306/netpulse
           DB_USERNAME: root
           DB_PASSWORD: rootpassword
-
-          # Explicit Spring Boot datasource configuration.
           SPRING_DATASOURCE_URL: jdbc:mysql://127.0.0.1:3306/netpulse
           SPRING_DATASOURCE_USERNAME: root
           SPRING_DATASOURCE_PASSWORD: rootpassword
           SPRING_DATASOURCE_DRIVER_CLASS_NAME: com.mysql.cj.jdbc.Driver
-
         run: |
           chmod +x mvnw
           ./mvnw --batch-mode clean verify
@@ -95,12 +91,11 @@ jobs:
     name: Docker - Build & Push
     runs-on: ubuntu-latest
 
-    # Run only after both CI jobs succeed.
     needs:
       - backend
       - frontend
 
-    # Publish images only on pushes to main, not pull requests.
+    # Publish images only when code is pushed to main.
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
 
     permissions:
@@ -158,3 +153,51 @@ jobs:
           labels: ${{ steps.meta-frontend.outputs.labels }}
           cache-from: type=gha,scope=frontend
           cache-to: type=gha,mode=max,scope=frontend
+
+  # Job 4: Automatically deploy NetPulse to Ubuntu Server.
+  deploy:
+    name: Deploy - Ubuntu Server
+
+    # Run on the Self-hosted Runner installed on Ubuntu.
+    runs-on: [self-hosted, Linux, X64]
+
+    # Deploy only after both CI and Docker publishing succeed.
+    needs: docker
+
+    # Never deploy from pull requests.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+
+    # Prevent concurrent deployments.
+    concurrency:
+      group: netpulse-production-deploy
+      cancel-in-progress: false
+
+    steps:
+      # Update the existing deployment repository to main.
+      - name: Update deployment repository
+        run: |
+          git -C /home/minh/netpulse-deploy fetch origin main
+          git -C /home/minh/netpulse-deploy switch main
+          git -C /home/minh/netpulse-deploy pull --ff-only origin main
+
+      # Deploy the exact images created by this commit.
+      - name: Deploy with Docker Compose
+        env:
+          IMAGE_TAG: sha-${{ github.sha }}
+        run: |
+          cd /home/minh/netpulse-deploy
+
+          # Pass the exact image tag to Docker Compose.
+          export IMAGE_TAG
+
+          # Pull only the application images.
+          docker compose pull backend frontend
+
+          # Recreate only the application containers.
+          docker compose up -d --no-deps backend frontend
+
+      # Check the status of the application containers.
+      - name: Verify deployment
+        run: |
+          cd /home/minh/netpulse-deploy
+          docker compose ps backend frontend
