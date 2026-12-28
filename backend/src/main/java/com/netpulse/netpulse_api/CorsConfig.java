@@ -16,7 +16,12 @@ public class CorsConfig {
             @Override
             public void addCorsMappings(CorsRegistry registry) {
                 registry.addMapping("/api/**")
-                        .allowedOrigins("http://localhost:5173", "http://localhost:8081")
+                        // Allow frontend development and Ubuntu deployment origins.
+                        .allowedOrigins(
+                                "http://localhost:5173",
+                                "http://localhost:8081",
+                                "http://192.168.220.132:8081"
+                        )
                         .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
                         .allowedHeaders("*");
             }
