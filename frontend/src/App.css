@@ -279,6 +279,51 @@
   color: #4b5563;
 }
 
+.endpoint-table-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.endpoint-table-controls label,
+.endpoint-pagination-actions label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #4b5563;
+  font-size: 13px;
+}
+
+.endpoint-search {
+  flex: 1;
+  min-width: 220px;
+}
+
+.endpoint-search input,
+.endpoint-filter select,
+.endpoint-pagination select {
+  min-height: 38px;
+  padding: 8px 10px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #374151;
+  font: inherit;
+}
+
+.endpoint-search input {
+  flex: 1;
+  min-width: 120px;
+}
+
+.endpoint-search input:focus,
+.endpoint-filter select:focus,
+.endpoint-pagination select:focus {
+  outline: 2px solid #9ca3af;
+  outline-offset: 1px;
+}
+
 .table-container {
   width: 100%;
   overflow-x: auto;
@@ -312,6 +357,57 @@
 
 .endpoint-table tbody tr:hover {
   background: #f9fafb;
+}
+
+.endpoint-empty-state {
+  padding: 28px 16px !important;
+  color: #6b7280 !important;
+  text-align: center;
+}
+
+.endpoint-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-top: 16px;
+  color: #4b5563;
+  font-size: 13px;
+}
+
+.endpoint-pagination-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.endpoint-pagination-actions label span {
+  white-space: nowrap;
+}
+
+.endpoint-pagination select {
+  min-height: 34px;
+  padding: 6px 8px;
+}
+
+.endpoint-page-button {
+  padding: 7px 10px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #374151;
+}
+
+.endpoint-page-button:hover:not(:disabled) {
+  background: #f3f4f6;
+}
+
+.endpoint-page-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 /* Status colors */

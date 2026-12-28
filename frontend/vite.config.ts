@@ -5,11 +5,11 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   plugins: [react()],
 
-  // Forward API requests to Spring Boot during local development.
+  // Forward local API requests through Ubuntu's Nginx to Spring Boot.
   server: {
     proxy: {
       '/api': {
-        target: 'http://localhost:8080',
+        target: 'http://192.168.220.132:8081',
         changeOrigin: true,
       },
     },
