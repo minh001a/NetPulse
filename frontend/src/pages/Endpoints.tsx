@@ -2,7 +2,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Header from "../components/layout/Header";
-import { getEndpoints, createEndpoint, deleteEndpoint } from "../services/api";
+import {
+  getEndpoints,
+  createEndpoint,
+  updateEndpoint,
+  deleteEndpoint,
+} from "../services/api";
 import type { Endpoint } from "../types/endpoint";
 
 function Endpoints() {
@@ -15,6 +20,11 @@ function Endpoints() {
   const [url, setUrl] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  const [endpointToEdit, setEndpointToEdit] = useState<Endpoint | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editUrl, setEditUrl] = useState("");
+  const [editingId, setEditingId] = useState<number | null>(null);
 
   const [endpointToDelete, setEndpointToDelete] =
     useState<Endpoint | null>(null);
@@ -99,6 +109,69 @@ function Endpoints() {
       setFormError("Unable to create endpoint. Please try again.");
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  function openEditModal(endpoint: Endpoint) {
+    setEditName(endpoint.name);
+    setEditUrl(endpoint.url);
+    setFormError(null);
+    setEndpointToEdit(endpoint);
+  }
+
+  function closeEditModal() {
+    if (editingId !== null) return;
+
+    setEndpointToEdit(null);
+    setEditName("");
+    setEditUrl("");
+    setFormError(null);
+  }
+
+  async function handleUpdateEndpoint(
+    event: React.FormEvent<HTMLFormElement>
+  ) {
+    event.preventDefault();
+    setFormError(null);
+
+    if (!endpointToEdit) return;
+
+    const trimmedName = editName.trim();
+    const trimmedUrl = editUrl.trim();
+
+    if (!trimmedName || !trimmedUrl) {
+      setFormError("Please enter both endpoint name and URL.");
+      return;
+    }
+
+    if (!/^https?:\/\/.+/i.test(trimmedUrl)) {
+      setFormError("URL must start with http:// or https://.");
+      return;
+    }
+
+    setEditingId(endpointToEdit.id);
+    setNotification(null);
+
+    try {
+      await updateEndpoint(endpointToEdit.id, {
+        name: trimmedName,
+        url: trimmedUrl,
+      });
+
+      setEndpointToEdit(null);
+      setEditName("");
+      setEditUrl("");
+      setNotification({
+        type: "success",
+        message: `Endpoint "${trimmedName}" has been updated successfully.`,
+      });
+
+      await loadEndpoints();
+    } catch (err) {
+      console.error("Unable to update endpoint:", err);
+      setFormError("Unable to update endpoint. Please try again.");
+    } finally {
+      setEditingId(null);
     }
   }
 
@@ -197,7 +270,6 @@ function Endpoints() {
             <table className="endpoint-table">
               <thead>
                 <tr>
-                  <th>ID</th>
                   <th>Name</th>
                   <th>URL</th>
                   <th>Actions</th>
@@ -207,16 +279,15 @@ function Endpoints() {
               <tbody>
                 {loading ? (
                   <tr>
-                    <td colSpan={4}>Loading endpoints...</td>
+                    <td colSpan={3}>Loading endpoints...</td>
                   </tr>
                 ) : endpoints.length === 0 ? (
                   <tr>
-                    <td colSpan={4}>No endpoints found.</td>
+                    <td colSpan={3}>No endpoints found.</td>
                   </tr>
                 ) : (
                   endpoints.map((endpoint) => (
                     <tr key={endpoint.id}>
-                      <td>#{endpoint.id}</td>
                       <td>{endpoint.name}</td>
                       <td>{endpoint.url}</td>
                       <td>
@@ -231,9 +302,17 @@ function Endpoints() {
                           </button>
 
                           <button
+                            className="endpoint-action-button"
+                            onClick={() => openEditModal(endpoint)}
+                            disabled={editingId !== null || deletingId !== null}
+                          >
+                            Edit
+                          </button>
+
+                          <button
                             className="delete-endpoint-button"
                             onClick={() => openDeleteModal(endpoint)}
-                            disabled={deletingId !== null}
+                            disabled={deletingId !== null || editingId !== null}
                             title="Delete endpoint"
                             aria-label={`Delete ${endpoint.name}`}
                           >
@@ -265,6 +344,86 @@ function Endpoints() {
           </div>
         </section>
       </section>
+
+      {endpointToEdit && (
+        <div
+          className="modal-overlay"
+          onClick={closeEditModal}
+        >
+          <div
+            className="modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="edit-endpoint-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="modal-header">
+              <h3 id="edit-endpoint-title">Edit Endpoint</h3>
+
+              <button
+                className="modal-close"
+                onClick={closeEditModal}
+                disabled={editingId !== null}
+                aria-label="Close edit form"
+              >
+                ×
+              </button>
+            </div>
+
+            <form
+              className="endpoint-form"
+              onSubmit={handleUpdateEndpoint}
+            >
+              <div className="form-group">
+                <label htmlFor="edit-endpoint-name">Endpoint Name</label>
+                <input
+                  id="edit-endpoint-name"
+                  type="text"
+                  maxLength={100}
+                  value={editName}
+                  onChange={(event) => setEditName(event.target.value)}
+                  disabled={editingId !== null}
+                  required
+                />
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="edit-endpoint-url">Endpoint URL</label>
+                <input
+                  id="edit-endpoint-url"
+                  type="url"
+                  maxLength={2048}
+                  value={editUrl}
+                  onChange={(event) => setEditUrl(event.target.value)}
+                  disabled={editingId !== null}
+                  required
+                />
+              </div>
+
+              {formError && <p className="form-error">{formError}</p>}
+
+              <div className="modal-actions">
+                <button
+                  type="button"
+                  className="modal-cancel"
+                  onClick={closeEditModal}
+                  disabled={editingId !== null}
+                >
+                  Cancel
+                </button>
+
+                <button
+                  type="submit"
+                  className="modal-submit"
+                  disabled={editingId !== null}
+                >
+                  {editingId !== null ? "Saving..." : "Save Changes"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Add Endpoint Modal */}
       {showAddModal && (
