@@ -11,9 +11,10 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Column;
 import jakarta.persistence.OneToMany;
 
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 
 @Entity
 public class Endpoint {
@@ -35,6 +36,14 @@ public class Endpoint {
     )
     @Column(nullable = false, length = 2048)
     private String url;
+
+    @Min(value = 1, message = "Health check interval must be at least 1 minute")
+    @Column(
+        name = "check_interval_minutes",
+        nullable = false,
+        columnDefinition = "integer default 10"
+    )
+    private Integer checkIntervalMinutes = 10;
 
     // One endpoint can have multiple health check records.
     // The relationship is managed by the "endpoint" field in EndpointCheck.
@@ -62,6 +71,10 @@ public class Endpoint {
         return url;
     }
 
+    public Integer getCheckIntervalMinutes() {
+        return checkIntervalMinutes;
+    }
+
     public List<EndpointCheck> getChecks() {
         return checks;
     }
@@ -72,5 +85,9 @@ public class Endpoint {
 
     public void setUrl(String url) {
         this.url = url;
+    }
+
+    public void setCheckIntervalMinutes(Integer checkIntervalMinutes) {
+        this.checkIntervalMinutes = checkIntervalMinutes;
     }
 }

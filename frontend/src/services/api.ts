@@ -106,6 +106,7 @@ export async function runAllHealthChecks(): Promise<{
 export async function createEndpoint(data: {
   name: string;
   url: string;
+  checkIntervalMinutes: number;
 }): Promise<Endpoint> {
   const response = await fetch(`${API_BASE_URL}/endpoints`, {
     method: "POST",
@@ -128,6 +129,7 @@ export async function updateEndpoint(
   data: {
     name: string;
     url: string;
+    checkIntervalMinutes: number;
   }
 ): Promise<Endpoint> {
   const response = await fetch(

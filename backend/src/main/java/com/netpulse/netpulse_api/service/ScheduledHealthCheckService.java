@@ -1,6 +1,7 @@
 
 package com.netpulse.netpulse_api.service;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 import org.slf4j.Logger;
@@ -9,6 +10,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import com.netpulse.netpulse_api.Endpoint;
+import com.netpulse.netpulse_api.EndpointCheckRepository;
 import com.netpulse.netpulse_api.EndpointRepository;
 
 @Service
@@ -18,24 +20,31 @@ public class ScheduledHealthCheckService {
             LoggerFactory.getLogger(ScheduledHealthCheckService.class);
 
     private final EndpointRepository endpointRepository;
+    private final EndpointCheckRepository endpointCheckRepository;
     private final EndpointCheckService endpointCheckService;
 
     public ScheduledHealthCheckService(
             EndpointRepository endpointRepository,
+            EndpointCheckRepository endpointCheckRepository,
             EndpointCheckService endpointCheckService
     ) {
         this.endpointRepository = endpointRepository;
+        this.endpointCheckRepository = endpointCheckRepository;
         this.endpointCheckService = endpointCheckService;
     }
 
-    // Automatically run health checks every configured interval.
+    // Poll at the configured cadence and run checks only when each endpoint is due.
     @Scheduled(fixedRateString = "${netpulse.health-check.interval:600000}")
-    public void checkAllEndpoints() {
-        runHealthChecks();
+    public void checkDueEndpoints() {
+        runHealthChecks(true);
     }
 
-    // Run health checks manually or through the scheduler.
+    // Manual runs intentionally check every endpoint, regardless of its schedule.
     public int runHealthChecks() {
+        return runHealthChecks(false);
+    }
+
+    private int runHealthChecks(boolean onlyDueEndpoints) {
 
         List<Endpoint> endpoints = endpointRepository.findAll();
 
@@ -45,9 +54,14 @@ public class ScheduledHealthCheckService {
         );
 
         int checkedCount = 0;
+        LocalDateTime currentTime = LocalDateTime.now();
 
         for (Endpoint endpoint : endpoints) {
             try {
+                if (onlyDueEndpoints && !isDue(endpoint, currentTime)) {
+                    continue;
+                }
+
                 var result = endpointCheckService.checkEndpoint(endpoint);
 
                 checkedCount++;
@@ -77,5 +91,14 @@ public class ScheduledHealthCheckService {
         );
 
         return checkedCount;
+    }
+
+    private boolean isDue(Endpoint endpoint, LocalDateTime currentTime) {
+        return endpointCheckRepository
+                .findFirstByEndpointIdOrderByCheckedAtDesc(endpoint.getId())
+                .map(lastCheck -> !lastCheck.getCheckedAt()
+                        .plusMinutes(endpoint.getCheckIntervalMinutes())
+                        .isAfter(currentTime))
+                .orElse(true);
     }
 }

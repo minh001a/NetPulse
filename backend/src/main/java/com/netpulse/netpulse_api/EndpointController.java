@@ -50,7 +50,8 @@ public class EndpointController {
                 .map(endpoint -> new EndpointResponse(
                         endpoint.getId(),
                         endpoint.getName(),
-                        endpoint.getUrl()
+                        endpoint.getUrl(),
+                        endpoint.getCheckIntervalMinutes()
                 ))
                 .toList();
     }
@@ -58,13 +59,23 @@ public class EndpointController {
     @PostMapping
     public EndpointResponse createEndpoint(@Valid @RequestBody EndpointRequest request) {
         Endpoint endpoint = endpointService.createEndpoint(request);
-        return new EndpointResponse(endpoint.getId(), endpoint.getName(), endpoint.getUrl());
+        return new EndpointResponse(
+                endpoint.getId(),
+                endpoint.getName(),
+                endpoint.getUrl(),
+                endpoint.getCheckIntervalMinutes()
+        );
     }
 
     @GetMapping("/{id}")
     public EndpointResponse getEndpointById(@PathVariable Long id) {
         Endpoint endpoint = endpointService.getEndpointById(id);
-        return new EndpointResponse(endpoint.getId(), endpoint.getName(), endpoint.getUrl());
+        return new EndpointResponse(
+                endpoint.getId(),
+                endpoint.getName(),
+                endpoint.getUrl(),
+                endpoint.getCheckIntervalMinutes()
+        );
     }
 
     @PutMapping("/{id}")
@@ -73,7 +84,12 @@ public class EndpointController {
             @Valid @RequestBody EndpointRequest request
     ) {
         Endpoint endpoint = endpointService.updateEndpoint(id, request);
-        return new EndpointResponse(endpoint.getId(), endpoint.getName(), endpoint.getUrl());
+        return new EndpointResponse(
+                endpoint.getId(),
+                endpoint.getName(),
+                endpoint.getUrl(),
+                endpoint.getCheckIntervalMinutes()
+        );
     }
 
     @DeleteMapping("/{id}")

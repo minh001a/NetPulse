@@ -10,6 +10,79 @@ import {
 } from "../services/api";
 import type { Endpoint } from "../types/endpoint";
 
+const CHECK_INTERVAL_PRESETS = ["5", "10", "30"];
+const MAX_CHECK_INTERVAL_MINUTES = 2147483647;
+
+function getScheduleSelection(intervalMinutes: number): string {
+  return CHECK_INTERVAL_PRESETS.includes(String(intervalMinutes))
+    ? String(intervalMinutes)
+    : "custom";
+}
+
+function getCheckIntervalMinutes(
+  selection: string,
+  customInterval: string
+): number | null {
+  const intervalMinutes = Number(
+    selection === "custom" ? customInterval : selection
+  );
+  return Number.isInteger(intervalMinutes) &&
+    intervalMinutes >= 1 &&
+    intervalMinutes <= MAX_CHECK_INTERVAL_MINUTES
+    ? intervalMinutes
+    : null;
+}
+
+function CheckIntervalField({
+  id,
+  selection,
+  customInterval,
+  onSelectionChange,
+  onCustomIntervalChange,
+  disabled = false,
+}: {
+  id: string;
+  selection: string;
+  customInterval: string;
+  onSelectionChange: (selection: string) => void;
+  onCustomIntervalChange: (interval: string) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <div className="form-group">
+      <label htmlFor={`${id}-schedule`}>Health Check Schedule</label>
+      <select
+        id={`${id}-schedule`}
+        value={selection}
+        onChange={(event) => onSelectionChange(event.target.value)}
+        disabled={disabled}
+      >
+        <option value="5">Every 5 minutes</option>
+        <option value="10">Every 10 minutes</option>
+        <option value="30">Every 30 minutes</option>
+        <option value="custom">Custom</option>
+      </select>
+
+      {selection === "custom" && (
+        <>
+          <label htmlFor={`${id}-custom`}>Custom interval (minutes)</label>
+          <input
+            id={`${id}-custom`}
+            type="number"
+            min="1"
+            max={MAX_CHECK_INTERVAL_MINUTES}
+            step="1"
+            value={customInterval}
+            onChange={(event) => onCustomIntervalChange(event.target.value)}
+            disabled={disabled}
+            required
+          />
+        </>
+      )}
+    </div>
+  );
+}
+
 function Endpoints() {
   const [endpoints, setEndpoints] = useState<Endpoint[]>([]);
   const [loading, setLoading] = useState(true);
@@ -18,12 +91,16 @@ function Endpoints() {
   const [showAddModal, setShowAddModal] = useState(false);
   const [name, setName] = useState("");
   const [url, setUrl] = useState("");
+  const [scheduleSelection, setScheduleSelection] = useState("10");
+  const [customInterval, setCustomInterval] = useState("15");
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const [endpointToEdit, setEndpointToEdit] = useState<Endpoint | null>(null);
   const [editName, setEditName] = useState("");
   const [editUrl, setEditUrl] = useState("");
+  const [editScheduleSelection, setEditScheduleSelection] = useState("10");
+  const [editCustomInterval, setEditCustomInterval] = useState("15");
   const [editingId, setEditingId] = useState<number | null>(null);
 
   const [endpointToDelete, setEndpointToDelete] =
@@ -59,6 +136,8 @@ function Endpoints() {
   function openAddModal() {
     setName("");
     setUrl("");
+    setScheduleSelection("10");
+    setCustomInterval("15");
     setFormError(null);
     setShowAddModal(true);
   }
@@ -69,6 +148,8 @@ function Endpoints() {
     setShowAddModal(false);
     setName("");
     setUrl("");
+    setScheduleSelection("10");
+    setCustomInterval("15");
     setFormError(null);
   }
 
@@ -91,17 +172,31 @@ function Endpoints() {
       return;
     }
 
+    const intervalMinutes = getCheckIntervalMinutes(
+      scheduleSelection,
+      customInterval
+    );
+    if (intervalMinutes === null) {
+      setFormError(
+        "Custom health check interval must be between 1 and 2,147,483,647 whole minutes."
+      );
+      return;
+    }
+
     setSubmitting(true);
 
     try {
       await createEndpoint({
         name: trimmedName,
         url: trimmedUrl,
+        checkIntervalMinutes: intervalMinutes,
       });
 
       setShowAddModal(false);
       setName("");
       setUrl("");
+      setScheduleSelection("10");
+      setCustomInterval("15");
 
       await loadEndpoints();
     } catch (err) {
@@ -115,6 +210,10 @@ function Endpoints() {
   function openEditModal(endpoint: Endpoint) {
     setEditName(endpoint.name);
     setEditUrl(endpoint.url);
+    setEditScheduleSelection(
+      getScheduleSelection(endpoint.checkIntervalMinutes)
+    );
+    setEditCustomInterval(String(endpoint.checkIntervalMinutes));
     setFormError(null);
     setEndpointToEdit(endpoint);
   }
@@ -125,6 +224,8 @@ function Endpoints() {
     setEndpointToEdit(null);
     setEditName("");
     setEditUrl("");
+    setEditScheduleSelection("10");
+    setEditCustomInterval("15");
     setFormError(null);
   }
 
@@ -149,6 +250,17 @@ function Endpoints() {
       return;
     }
 
+    const intervalMinutes = getCheckIntervalMinutes(
+      editScheduleSelection,
+      editCustomInterval
+    );
+    if (intervalMinutes === null) {
+      setFormError(
+        "Custom health check interval must be between 1 and 2,147,483,647 whole minutes."
+      );
+      return;
+    }
+
     setEditingId(endpointToEdit.id);
     setNotification(null);
 
@@ -156,11 +268,14 @@ function Endpoints() {
       await updateEndpoint(endpointToEdit.id, {
         name: trimmedName,
         url: trimmedUrl,
+        checkIntervalMinutes: intervalMinutes,
       });
 
       setEndpointToEdit(null);
       setEditName("");
       setEditUrl("");
+      setEditScheduleSelection("10");
+      setEditCustomInterval("15");
       setNotification({
         type: "success",
         message: `Endpoint "${trimmedName}" has been updated successfully.`,
@@ -272,6 +387,7 @@ function Endpoints() {
                 <tr>
                   <th>Name</th>
                   <th>URL</th>
+                  <th>Schedule</th>
                   <th>Actions</th>
                 </tr>
               </thead>
@@ -279,17 +395,18 @@ function Endpoints() {
               <tbody>
                 {loading ? (
                   <tr>
-                    <td colSpan={3}>Loading endpoints...</td>
+                    <td colSpan={4}>Loading endpoints...</td>
                   </tr>
                 ) : endpoints.length === 0 ? (
                   <tr>
-                    <td colSpan={3}>No endpoints found.</td>
+                    <td colSpan={4}>No endpoints found.</td>
                   </tr>
                 ) : (
                   endpoints.map((endpoint) => (
                     <tr key={endpoint.id}>
                       <td>{endpoint.name}</td>
                       <td>{endpoint.url}</td>
+                      <td>Every {endpoint.checkIntervalMinutes} min</td>
                       <td>
                         <div className="endpoint-actions">
                           <button
@@ -400,6 +517,15 @@ function Endpoints() {
                 />
               </div>
 
+              <CheckIntervalField
+                id="edit-endpoint"
+                selection={editScheduleSelection}
+                customInterval={editCustomInterval}
+                onSelectionChange={setEditScheduleSelection}
+                onCustomIntervalChange={setEditCustomInterval}
+                disabled={editingId !== null}
+              />
+
               {formError && <p className="form-error">{formError}</p>}
 
               <div className="modal-actions">
@@ -476,6 +602,15 @@ function Endpoints() {
                   required
                 />
               </div>
+
+              <CheckIntervalField
+                id="endpoint"
+                selection={scheduleSelection}
+                customInterval={customInterval}
+                onSelectionChange={setScheduleSelection}
+                onCustomIntervalChange={setCustomInterval}
+                disabled={submitting}
+              />
 
               {formError && (
                 <p className="form-error">{formError}</p>

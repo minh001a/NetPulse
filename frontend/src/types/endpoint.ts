@@ -11,6 +11,7 @@ export interface Endpoint {
   id: number;
   name: string;
   url: string;
+  checkIntervalMinutes: number;
 }
 
 

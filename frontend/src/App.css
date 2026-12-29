@@ -644,7 +644,8 @@
   font-weight: 600;
 }
 
-.form-group input {
+.form-group input,
+.form-group select {
   width: 100%;
   padding: 11px 12px;
   border: 1px solid #d1d5db;
@@ -653,7 +654,8 @@
   font-size: 14px;
 }
 
-.form-group input:focus {
+.form-group input:focus,
+.form-group select:focus {
   border-color: #6b7280;
 }
 
