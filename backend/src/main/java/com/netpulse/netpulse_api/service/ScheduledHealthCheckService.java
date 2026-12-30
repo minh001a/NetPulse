@@ -95,7 +95,7 @@ public class ScheduledHealthCheckService {
 
     private boolean isDue(Endpoint endpoint, LocalDateTime currentTime) {
         return endpointCheckRepository
-                .findFirstByEndpointIdOrderByCheckedAtDesc(endpoint.getId())
+                .findFirstByEndpointIdOrderByCheckedAtDescIdDesc(endpoint.getId())
                 .map(lastCheck -> !lastCheck.getCheckedAt()
                         .plusMinutes(endpoint.getCheckIntervalMinutes())
                         .isAfter(currentTime))

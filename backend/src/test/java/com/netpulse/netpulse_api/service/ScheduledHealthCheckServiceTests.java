@@ -41,7 +41,7 @@ class ScheduledHealthCheckServiceTests {
         Endpoint endpoint = new Endpoint("API", "https://example.com");
         endpoint.setCheckIntervalMinutes(5);
         when(endpointRepository.findAll()).thenReturn(List.of(endpoint));
-        when(endpointCheckRepository.findFirstByEndpointIdOrderByCheckedAtDesc(null))
+        when(endpointCheckRepository.findFirstByEndpointIdOrderByCheckedAtDescIdDesc(null))
                 .thenReturn(Optional.of(lastCheck(endpoint, 6)));
         when(endpointCheckService.checkEndpoint(endpoint))
                 .thenReturn(new EndpointCheckResult(
@@ -62,7 +62,7 @@ class ScheduledHealthCheckServiceTests {
         Endpoint endpoint = new Endpoint("API", "https://example.com");
         endpoint.setCheckIntervalMinutes(5);
         when(endpointRepository.findAll()).thenReturn(List.of(endpoint));
-        when(endpointCheckRepository.findFirstByEndpointIdOrderByCheckedAtDesc(null))
+        when(endpointCheckRepository.findFirstByEndpointIdOrderByCheckedAtDescIdDesc(null))
                 .thenReturn(Optional.of(lastCheck(endpoint, 4)));
 
         scheduledHealthCheckService.checkDueEndpoints();
@@ -74,7 +74,7 @@ class ScheduledHealthCheckServiceTests {
     void checksEndpointThatHasNoHealthCheckHistory() {
         Endpoint endpoint = new Endpoint("API", "https://example.com");
         when(endpointRepository.findAll()).thenReturn(List.of(endpoint));
-        when(endpointCheckRepository.findFirstByEndpointIdOrderByCheckedAtDesc(null))
+        when(endpointCheckRepository.findFirstByEndpointIdOrderByCheckedAtDescIdDesc(null))
                 .thenReturn(Optional.empty());
         when(endpointCheckService.checkEndpoint(endpoint))
                 .thenReturn(new EndpointCheckResult(

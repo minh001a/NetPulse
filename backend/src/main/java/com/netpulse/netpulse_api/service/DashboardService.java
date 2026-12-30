@@ -43,7 +43,7 @@ public class DashboardService {
 
             // Retrieve the latest health check for this endpoint.
             EndpointCheck latestCheck = endpointCheckRepository
-                    .findFirstByEndpointIdOrderByCheckedAtDesc(endpoint.getId())
+                    .findFirstByEndpointIdOrderByCheckedAtDescIdDesc(endpoint.getId())
                     .orElse(null);
 
             // Count endpoints that have never been checked.
