@@ -43,6 +43,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.netpulse.netpulse_api.service.TelegramBotClient;
+import com.netpulse.netpulse_api.service.TelegramDestinationManagementService;
+import com.netpulse.netpulse_api.service.TelegramLinkCodeException;
 import com.netpulse.netpulse_api.service.TelegramLinkCodeService;
 import com.netpulse.netpulse_api.service.TelegramPollingLock;
 import com.netpulse.netpulse_api.service.TelegramUpdateProcessor;
@@ -66,6 +68,9 @@ class TelegramLinkCodeMySqlIntegrationTests {
 
     @Autowired
     private TelegramLinkCodeService linkCodeService;
+
+    @Autowired
+    private TelegramDestinationManagementService destinationManagementService;
 
     @Autowired
     private TelegramUpdateProcessor updateProcessor;
@@ -237,6 +242,66 @@ class TelegramLinkCodeMySqlIntegrationTests {
         assertNull(linkCodeRepository.findById(persistedCode.getId())
                 .orElseThrow()
                 .getConsumedAt());
+    }
+
+    @Test
+    void deletingDestinationPreservesItsPendingReplaceCode() {
+        TelegramDestination destination = saveDestination("pending-replace-chat");
+        TelegramDestination otherDestination = saveDestination("untouched-chat");
+        Long destinationId = destinationId(destination);
+        Long otherDestinationId = destinationId(otherDestination);
+        TelegramLinkCodeService.GeneratedLinkCode code =
+                linkCodeService.generateCode(
+                        TelegramLinkCode.Action.REPLACE,
+                        destinationId
+                );
+
+        destinationManagementService.deleteDestination(destinationId);
+
+        TelegramLinkCode persisted = findCodeByHash(sha256(code.code()));
+        assertFalse(destinationRepository.existsById(destinationId));
+        assertTrue(destinationRepository.existsById(otherDestinationId));
+        assertNull(persisted.getConsumedAt());
+        TelegramLinkCodeException exception = assertThrows(
+                TelegramLinkCodeException.class,
+                () -> linkCodeService.consumeCode(code.code())
+        );
+        assertEquals(
+                TelegramLinkCodeException.Reason.TARGET_NOT_FOUND,
+                exception.getCodeReason()
+        );
+        assertNull(linkCodeRepository.findById(persisted.getId())
+                .orElseThrow()
+                .getConsumedAt());
+    }
+
+    @Test
+    void activeStateChangesOnlyForSelectedDestination() {
+        TelegramDestination selected = saveDestination("selected-active-chat");
+        TelegramDestination other = saveDestination("other-active-chat");
+        Long selectedId = destinationId(selected);
+        Long otherId = destinationId(other);
+
+        assertFalse(
+                destinationManagementService
+                        .setActive(selectedId, false)
+                        .active()
+        );
+        assertFalse(destinationRepository.findById(selectedId)
+                .orElseThrow()
+                .isActive());
+        assertTrue(destinationRepository.findById(otherId)
+                .orElseThrow()
+                .isActive());
+
+        assertTrue(
+                destinationManagementService
+                        .setActive(selectedId, true)
+                        .active()
+        );
+        assertTrue(destinationRepository.findById(selectedId)
+                .orElseThrow()
+                .isActive());
     }
 
     @Test

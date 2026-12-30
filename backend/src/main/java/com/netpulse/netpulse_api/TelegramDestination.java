@@ -35,8 +35,16 @@ public class TelegramDestination {
         this.chatId = chatId;
     }
 
+    public Long getId() {
+        return id;
+    }
+
     public void replaceChatId(String chatId) {
         this.chatId = chatId;
+    }
+
+    public void setActive(boolean active) {
+        this.active = active;
     }
 
     public String getChatId() {
