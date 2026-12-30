@@ -26,6 +26,7 @@ import org.springframework.web.server.ResponseStatusException;
 import com.netpulse.netpulse_api.dto.TelegramDestinationResponse;
 import com.netpulse.netpulse_api.service.TelegramDestinationManagementService;
 import com.netpulse.netpulse_api.service.TelegramLinkCodeService;
+import com.netpulse.netpulse_api.service.TelegramNotificationService;
 
 @WebMvcTest(TelegramDestinationController.class)
 class TelegramDestinationControllerTests {
@@ -38,6 +39,9 @@ class TelegramDestinationControllerTests {
 
     @MockitoBean
     private TelegramDestinationManagementService destinationService;
+
+    @MockitoBean
+    private TelegramNotificationService telegramNotificationService;
 
     @Test
     void listsDestinationsWithoutExposingChatIds() throws Exception {
@@ -185,5 +189,50 @@ class TelegramDestinationControllerTests {
 
         verify(destinationService, never()).setActive(15L, false);
         verify(destinationService, never()).setActive(15L, true);
+    }
+
+    @Test
+    void sendsTestNotificationAndReturnsAggregateResult() throws Exception {
+        when(telegramNotificationService.sendTestNotification()).thenReturn(
+                new TelegramNotificationService.TestNotificationResult(2, 0)
+        );
+
+        mockMvc.perform(post(
+                        "/api/telegram/destinations/test-notification"
+                ))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.message")
+                        .value("Test notification sent."))
+                .andExpect(jsonPath("$.sentCount").value(2))
+                .andExpect(jsonPath("$.failedCount").value(0));
+    }
+
+    @Test
+    void reportsPartialTestNotificationFailure() throws Exception {
+        when(telegramNotificationService.sendTestNotification()).thenReturn(
+                new TelegramNotificationService.TestNotificationResult(1, 1)
+        );
+
+        mockMvc.perform(post(
+                        "/api/telegram/destinations/test-notification"
+                ))
+                .andExpect(status().isBadGateway())
+                .andExpect(jsonPath("$.sentCount").value(1))
+                .andExpect(jsonPath("$.failedCount").value(1));
+    }
+
+    @Test
+    void reportsConflictWhenThereAreNoActiveDestinations() throws Exception {
+        when(telegramNotificationService.sendTestNotification())
+                .thenThrow(new ResponseStatusException(
+                        HttpStatus.CONFLICT,
+                        "No active Telegram destinations are configured"
+                ));
+
+        mockMvc.perform(post(
+                        "/api/telegram/destinations/test-notification"
+                ))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.status").value(409));
     }
 }

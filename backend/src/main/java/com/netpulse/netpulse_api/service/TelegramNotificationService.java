@@ -2,7 +2,9 @@ package com.netpulse.netpulse_api.service;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.netpulse.netpulse_api.Endpoint;
 import com.netpulse.netpulse_api.TelegramDestination;
@@ -48,6 +50,35 @@ public class TelegramNotificationService {
         }
     }
 
+    public TestNotificationResult sendTestNotification() {
+        var destinations = destinationRepository.findAllByActiveTrue();
+        if (destinations.isEmpty()) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "No active Telegram destinations are configured"
+            );
+        }
+
+        int sentCount = 0;
+        int failedCount = 0;
+        String message =
+                "NetPulse test notification: Telegram delivery is working.";
+        for (TelegramDestination destination : destinations) {
+            try {
+                messageSender.sendMessage(destination.getChatId(), message);
+                sentCount++;
+            } catch (RuntimeException exception) {
+                failedCount++;
+                logger.warn(
+                        "Telegram test notification failed for one active destination ({})",
+                        exception.getClass().getSimpleName()
+                );
+            }
+        }
+
+        return new TestNotificationResult(sentCount, failedCount);
+    }
+
     private String formatMessage(
             Endpoint endpoint,
             String previousStatus,
@@ -74,5 +105,8 @@ public class TelegramNotificationService {
             message.append("\nError: ").append(result.getErrorMessage());
         }
         return message.toString();
+    }
+
+    public record TestNotificationResult(int sentCount, int failedCount) {
     }
 }
