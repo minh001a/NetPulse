@@ -36,6 +36,9 @@ public class EndpointService {
                 request.getName(),
                 request.getUrl()
         );
+        if (request.getCheckIntervalMinutes() != null) {
+            endpoint.setCheckIntervalMinutes(request.getCheckIntervalMinutes());
+        }
 
         return endpointRepository.save(endpoint);
     }
@@ -53,6 +56,9 @@ public class EndpointService {
 
         endpoint.setName(request.getName());
         endpoint.setUrl(request.getUrl());
+        if (request.getCheckIntervalMinutes() != null) {
+            endpoint.setCheckIntervalMinutes(request.getCheckIntervalMinutes());
+        }
 
         return endpointRepository.save(endpoint);
     }

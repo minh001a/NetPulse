@@ -1,0 +1,343 @@
+.telegram-settings-main {
+  min-height: 100vh;
+  background: #17191c;
+  color: #eceff1;
+}
+
+.telegram-settings-header {
+  background: #1d2024;
+  border-color: #34383d;
+}
+
+.telegram-settings-header .header-breadcrumb,
+.telegram-header-note {
+  color: #9da3aa;
+}
+
+.telegram-settings-header h1 {
+  color: #f3f4f6;
+}
+
+.telegram-settings-content {
+  min-height: calc(100vh - 100px);
+  background: #17191c;
+}
+
+.telegram-settings-intro,
+.telegram-panel-heading,
+.telegram-destination-row,
+.telegram-toolbar,
+.telegram-destination-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.telegram-settings-intro {
+  margin-bottom: 24px;
+}
+
+.telegram-settings-intro h2,
+.telegram-panel h3,
+.telegram-empty-state h4,
+.telegram-destination-info h4 {
+  color: #eceff1;
+}
+
+.telegram-settings-intro h2 {
+  margin-bottom: 8px;
+  font-size: 20px;
+}
+
+.telegram-settings-intro p,
+.telegram-panel-heading p,
+.telegram-destination-info p,
+.telegram-empty-state p,
+.telegram-code-panel p {
+  color: #a7adb4;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.telegram-toolbar {
+  flex-shrink: 0;
+}
+
+.telegram-button {
+  min-height: 38px;
+  padding: 8px 13px;
+  border: 1px solid #444a51;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.telegram-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.telegram-button-secondary {
+  background: #292d32;
+  color: #e5e7eb;
+}
+
+.telegram-button-secondary:hover:not(:disabled) {
+  background: #343940;
+}
+
+.telegram-button-primary {
+  border-color: #64707b;
+  background: #4a535c;
+  color: #fff;
+}
+
+.telegram-button-primary:hover:not(:disabled) {
+  background: #59636d;
+}
+
+.telegram-button-danger {
+  border-color: #594043;
+  background: #302326;
+  color: #e5a5a9;
+}
+
+.telegram-button-danger:hover:not(:disabled) {
+  background: #3a282b;
+}
+
+.telegram-notice {
+  margin: 0 0 16px;
+  padding: 11px 14px;
+  border: 1px solid;
+  border-radius: 7px;
+  font-size: 13px;
+}
+
+.telegram-notice-success {
+  border-color: #345744;
+  background: #1d3025;
+  color: #b4dfc2;
+}
+
+.telegram-notice-error {
+  border-color: #654145;
+  background: #352326;
+  color: #efb4b8;
+}
+
+.telegram-panel {
+  margin-top: 20px;
+  padding: 22px;
+  border: 1px solid #34383d;
+  border-radius: 10px;
+  background: #1d2024;
+}
+
+.telegram-panel-heading {
+  margin-bottom: 18px;
+}
+
+.telegram-panel-heading h3 {
+  margin-bottom: 5px;
+  font-size: 16px;
+}
+
+.telegram-panel-heading p {
+  font-size: 13px;
+}
+
+.telegram-empty-state {
+  padding: 30px 12px;
+  color: #a7adb4;
+  text-align: center;
+}
+
+.telegram-empty-state h4 {
+  margin-bottom: 8px;
+  font-size: 15px;
+}
+
+.telegram-destination-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.telegram-destination-row {
+  min-height: 72px;
+  padding: 14px 0;
+  border-top: 1px solid #34383d;
+}
+
+.telegram-destination-info {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.telegram-destination-info h4 {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.telegram-status {
+  padding: 4px 8px;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.telegram-status.is-active {
+  background: #24382c;
+  color: #abd5b8;
+}
+
+.telegram-status.is-inactive {
+  background: #303338;
+  color: #b1b5ba;
+}
+
+.telegram-destination-actions {
+  justify-content: flex-end;
+}
+
+.telegram-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.telegram-toggle input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.telegram-toggle-track {
+  width: 38px;
+  height: 21px;
+  padding: 3px;
+  border: 1px solid #555b62;
+  border-radius: 999px;
+  background: #33373c;
+  transition: background 0.15s ease;
+}
+
+.telegram-toggle-track span {
+  display: block;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #c5c9ce;
+  transition: transform 0.15s ease;
+}
+
+.telegram-toggle input:checked + .telegram-toggle-track {
+  border-color: #627568;
+  background: #465c4b;
+}
+
+.telegram-toggle input:checked + .telegram-toggle-track span {
+  transform: translateX(16px);
+}
+
+.telegram-toggle input:focus-visible + .telegram-toggle-track {
+  outline: 2px solid #9aa8b4;
+  outline-offset: 2px;
+}
+
+.telegram-toggle input:disabled + .telegram-toggle-track {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.telegram-code-panel {
+  border-color: #4a5057;
+}
+
+.telegram-code-display {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 18px 0 8px;
+}
+
+.telegram-code-display code,
+.telegram-link-instructions code {
+  padding: 7px 9px;
+  border: 1px solid #3b4046;
+  border-radius: 5px;
+  background: #141619;
+  color: #f0f2f4;
+  font-family: Consolas, "Courier New", monospace;
+  overflow-wrap: anywhere;
+}
+
+.telegram-code-display code {
+  flex: 1;
+  font-size: 16px;
+  letter-spacing: 0.08em;
+}
+
+.telegram-code-expiry {
+  margin: 10px 0 16px;
+  font-size: 13px;
+}
+
+.telegram-copy-feedback {
+  margin-top: 8px;
+  color: #b4dfc2 !important;
+  font-size: 12px !important;
+}
+
+.telegram-link-instructions {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.telegram-link-instructions strong {
+  color: #e5e7eb;
+}
+
+.telegram-auto-refresh {
+  margin-top: 16px;
+  font-size: 12px !important;
+}
+
+@media (max-width: 760px) {
+  .telegram-settings-intro,
+  .telegram-panel-heading,
+  .telegram-destination-row {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .telegram-toolbar,
+  .telegram-destination-actions {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+
+  .telegram-panel-heading > .telegram-button {
+    align-self: flex-start;
+  }
+}
+
+@media (max-width: 480px) {
+  .telegram-code-display {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .telegram-code-display .telegram-button {
+    align-self: flex-start;
+  }
+}

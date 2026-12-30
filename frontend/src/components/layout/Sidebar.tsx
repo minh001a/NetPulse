@@ -46,6 +46,21 @@ function Sidebar() {
         </nav>
       </div>
 
+      <div className="sidebar-section">
+        <p className="sidebar-label">SETTINGS</p>
+        <nav>
+          <NavLink
+            to="/settings/telegram"
+            className={({ isActive }) =>
+              `nav-item ${isActive ? "active" : ""}`
+            }
+          >
+            <span>✉</span>
+            Telegram Settings
+          </NavLink>
+        </nav>
+      </div>
+
       <div className="sidebar-footer">
         <span className="status-dot"></span>
         Monitoring service active

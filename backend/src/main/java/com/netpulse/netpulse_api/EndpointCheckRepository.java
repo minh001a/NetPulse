@@ -13,7 +13,9 @@ public interface EndpointCheckRepository
     List<EndpointCheck> findByEndpointIdOrderByCheckedAtDesc(Long endpointId);
 
     // Retrieve the latest health check for an endpoint.
-    Optional<EndpointCheck> findFirstByEndpointIdOrderByCheckedAtDesc(Long endpointId);
+    Optional<EndpointCheck> findFirstByEndpointIdOrderByCheckedAtDescIdDesc(
+            Long endpointId
+    );
 
     // Delete all health check records belonging to an endpoint.
     void deleteByEndpointId(Long endpointId);

@@ -2,14 +2,21 @@
 package com.netpulse.netpulse_api.service;
 
 import java.util.List;
+import java.util.Objects;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.netpulse.netpulse_api.Endpoint;
 import com.netpulse.netpulse_api.EndpointCheck;
 import com.netpulse.netpulse_api.EndpointCheckRepository;
+import com.netpulse.netpulse_api.EndpointRepository;
 import com.netpulse.netpulse_api.dto.EndpointCheckResult;
 import com.netpulse.netpulse_api.dto.EndpointCheckResponse;
 import com.netpulse.netpulse_api.dto.EndpointSummaryResponse;
@@ -17,28 +24,46 @@ import com.netpulse.netpulse_api.dto.EndpointSummaryResponse;
 @Service
 public class EndpointCheckService {
 
+    private static final Logger logger =
+            LoggerFactory.getLogger(EndpointCheckService.class);
+
     private final EndpointHealthCheckService healthCheckService;
     private final EndpointCheckRepository endpointCheckRepository;
+    private final EndpointRepository endpointRepository;
+    private final TelegramNotificationService telegramNotificationService;
 
-    // Inject the health check service and repository.
     public EndpointCheckService(
             EndpointHealthCheckService healthCheckService,
-            EndpointCheckRepository endpointCheckRepository
+            EndpointCheckRepository endpointCheckRepository,
+            EndpointRepository endpointRepository,
+            TelegramNotificationService telegramNotificationService
     ) {
         this.healthCheckService = healthCheckService;
         this.endpointCheckRepository = endpointCheckRepository;
+        this.endpointRepository = endpointRepository;
+        this.telegramNotificationService = telegramNotificationService;
     }
 
-    // Check an endpoint and save the result to the database.
+    @Transactional
     public EndpointCheckResult checkEndpoint(Endpoint endpoint) {
+        Endpoint lockedEndpoint = endpointRepository
+                .findByIdForUpdate(endpoint.getId())
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Endpoint not found"
+                ));
 
-        // Perform the actual HTTP health check.
+        EndpointCheck previousCheck = endpointCheckRepository
+                .findFirstByEndpointIdOrderByCheckedAtDescIdDesc(
+                        lockedEndpoint.getId()
+                )
+                .orElse(null);
+
         EndpointCheckResult result =
-                healthCheckService.checkEndpoint(endpoint.getUrl());
+                healthCheckService.checkEndpoint(lockedEndpoint.getUrl());
 
-        // Convert the result DTO into a database entity.
         EndpointCheck check = new EndpointCheck(
-                endpoint,
+                lockedEndpoint,
                 result.getStatus(),
                 result.getHttpStatusCode(),
                 result.getResponseTimeMs(),
@@ -46,11 +71,46 @@ public class EndpointCheckService {
                 result.getCheckedAt()
         );
 
-        // Persist the health check record in MySQL.
         endpointCheckRepository.save(check);
 
-        // Return the original result to the API caller.
+        if (previousCheck != null
+                && !Objects.equals(previousCheck.getStatus(), result.getStatus())) {
+            registerStatusChangeNotification(
+                    lockedEndpoint,
+                    previousCheck.getStatus(),
+                    result
+            );
+        }
+
         return result;
+    }
+
+    private void registerStatusChangeNotification(
+            Endpoint endpoint,
+            String previousStatus,
+            EndpointCheckResult result
+    ) {
+        TransactionSynchronizationManager.registerSynchronization(
+                new TransactionSynchronization() {
+                    @Override
+                    public void afterCommit() {
+                        try {
+                            telegramNotificationService.notifyStatusChange(
+                                    endpoint,
+                                    previousStatus,
+                                    result
+                            );
+                        } catch (RuntimeException exception) {
+                            logger.error(
+                                    "Failed to process Telegram notification for endpoint '{}' (ID: {})",
+                                    endpoint.getName(),
+                                    endpoint.getId(),
+                                    exception
+                            );
+                        }
+                    }
+                }
+        );
     }
 
     // Retrieve health check history for an endpoint.
@@ -79,7 +139,7 @@ public class EndpointCheckService {
 
         // Find the most recent health check from the database.
         EndpointCheck check = endpointCheckRepository
-                .findFirstByEndpointIdOrderByCheckedAtDesc(endpointId)
+                .findFirstByEndpointIdOrderByCheckedAtDescIdDesc(endpointId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
                         "No health check history found"
@@ -102,7 +162,9 @@ public class EndpointCheckService {
 
         // Find the latest health check for this endpoint.
         EndpointCheck latestCheck = endpointCheckRepository
-                .findFirstByEndpointIdOrderByCheckedAtDesc(endpoint.getId())
+                .findFirstByEndpointIdOrderByCheckedAtDescIdDesc(
+                        endpoint.getId()
+                )
                 .orElse(null);
 
         // Return summary without health check data if no check exists.
